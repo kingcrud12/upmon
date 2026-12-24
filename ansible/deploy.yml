@@ -1,0 +1,43 @@
+- name: Déployer upmon
+  hosts: servers
+  become: true
+
+  tasks:
+    - name: Créer le dossier
+      ansible.builtin.file:
+        path: /opt/upmon
+        state: directory
+        mode: "0755"
+
+    - name: Copier docker-compose.yml
+      ansible.builtin.copy:
+        src: files/docker-compose.yml
+        dest: /opt/upmon
+        mode: "0644"
+
+    - name: Copier l'image
+      ansible.builtin.copy:
+        src: files/upmon.tar.gz
+        dest: /opt/upmon/upmon.tar.gz
+        mode: "0644"
+      register: copie_image
+
+    - name: Charger l'image dans Docker
+      ansible.builtin.command:
+        cmd: docker load -i /opt/upmon/upmon.tar.gz
+      when: copie_image.changed
+
+    - name: Démarrer upmon
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/upmon
+      register: compose
+      changed_when: "'Started' in compose.stderr"
+
+    - name: Vérifier que l'application répond
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3010/health
+      register: sante
+      until: sante.status == 200
+      retries: 10
+      delay: 3

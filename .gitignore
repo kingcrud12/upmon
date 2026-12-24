@@ -1,2 +1,5 @@
 upmon
-terraform/terraform.tfvars
+terraform/terraform.tfvars.terraform/
+*.tfstate*
+*.tfvars
+ansible/files/*.tar.gz
