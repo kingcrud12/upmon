@@ -1,0 +1,10 @@
+services:
+  upmon:
+    build: .
+    image: upmon:dev
+    ports:
+      - "127.0.0.1:3010:3010"
+    environment:
+      SITES: "https://tickeazy.fr,https://promo-manager.fr"
+      INTERVALLE: 1m
+    restart: unless-stopped
