@@ -25,7 +25,6 @@ var (
 	etats = map[string]Etat{}
 )
 
-// env lit une variable, ou renvoie une valeur par défaut.
 func env(nom, defaut string) string {
 	if v := os.Getenv(nom); v != "" {
 		return v
@@ -33,7 +32,6 @@ func env(nom, defaut string) string {
 	return defaut
 }
 
-// surveiller vérifie un site en boucle, sans jamais s'arrêter.
 func surveiller(url string, intervalle time.Duration) {
 	for {
 		debut := time.Now()
