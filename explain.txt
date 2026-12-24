@@ -1,0 +1,30 @@
+On va mettre en place une petite application de monitoring en Go ...
+
+Etapes 
+
+1- Initialiser le go module
+
+2- Gérer l'architecture du projet : on aura 
+
+- un dossier contenant le point d'entrée de l'application
+
+- un dossier contenant le reste de l'app
+
+3- Gérer le monitoring
+
+Le fichier monitoring.go , contient une fonction monitoring qui va recevoir
+
+une url, faire un call http au server qui host l'url , récupérer le status code de la réponse 
+
+ou éventuellement retournée une erreur en cas d'échec.
+
+4- Gérer l'affichage 
+
+On aura une fonction LauchMonitoring, qui va appeler la monitoring et gérer l'affichage de son résultat
+
+5- Le point d'entrée : appelera à son tour la LauchMonitoring // séparation de responsabilité, tu connais !
+
+it's all good  , on va rendre le passage d'url plus dynamique , maintenant en permettant 
+de passer des urls en console, on le gère statiquement pour l'heure 
+
+It's all good !
