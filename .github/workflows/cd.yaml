@@ -1,0 +1,64 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Vérifier la mise en forme
+        run: test -z "$(gofmt -l .)"
+
+      - name: Chercher les erreurs courantes
+        run: go vet ./...
+
+      - name: Lancer les tests
+        run: go test ./... -v
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push'
+    concurrency: deploiement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: |
+          docker build -t upmon:1 .
+          docker save upmon:1 | gzip > ansible/files/upmon.tar.gz
+
+      - name: Préparer SSH et l'inventaire
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          cat > ansible/inventory.ini <<EOF
+          [servers]
+          upmon ansible_host=$SERVER_IP
+
+          [servers:vars]
+          ansible_user=ubuntu
+          ansible_ssh_private_key_file=~/.ssh/deploy
+          ansible_ssh_common_args=-o StrictHostKeyChecking=accept-new
+          EOF
+
+      - name: Déployer avec Ansible
+        working-directory: ansible
+        run: |
+          pipx install ansible-core
+          ansible-playbook deploy.yml
