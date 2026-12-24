@@ -1,0 +1,119 @@
+{
+  "uid": "upmon-vue-ensemble",
+  "title": "upmon — surveillance des sites",
+  "tags": ["upmon"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Sites surveillés",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "upmon_sites_surveilles", "refId": "A", "legendFormat": "sites" }
+      ],
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "fixed", "fixedColor": "text" }, "unit": "none" },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Sites hors ligne",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "count(upmon_site_en_ligne == 0) or vector(0)", "refId": "A", "legendFormat": "hors ligne" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          },
+          "color": { "mode": "thresholds" }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Disponibilité par site",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "upmon_site_en_ligne", "refId": "A", "legendFormat": "{{site}}" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "custom": { "fillOpacity": 15, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "table",
+      "title": "État actuel",
+      "gridPos": { "h": 5, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "expr": "upmon_site_en_ligne", "refId": "A", "format": "table", "instant": true },
+        { "expr": "upmon_site_code_http", "refId": "B", "format": "table", "instant": true },
+        { "expr": "upmon_site_duree_secondes", "refId": "C", "format": "table", "instant": true }
+      ],
+      "transformations": [
+        { "id": "merge", "options": {} },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true, "job": true, "instance": true, "__name__": true },
+            "renameByName": {
+              "site": "Site",
+              "Value #A": "En ligne",
+              "Value #B": "Code HTTP",
+              "Value #C": "Durée (s)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    },
+    {
+      "type": "timeseries",
+      "title": "Temps de réponse",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "targets": [
+        { "expr": "upmon_site_duree_secondes", "refId": "A", "legendFormat": "{{site}}" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "fillOpacity": 10, "lineWidth": 2, "showPoints": "never" }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Codes HTTP",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "targets": [
+        { "expr": "upmon_site_code_http", "refId": "A", "legendFormat": "{{site}}" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": { "fillOpacity": 0, "lineWidth": 2, "showPoints": "always" }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}
