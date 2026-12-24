@@ -59,6 +59,9 @@ jobs:
 
       - name: Déployer avec Ansible
         working-directory: ansible
+        env:
+          GRAFANA_USER: ${{ secrets.GRAFANA_USER }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
         run: |
           pipx install ansible-core
           ansible-playbook deploy.yml

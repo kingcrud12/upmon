@@ -1,0 +1,29 @@
+groups:
+  - name: upmon
+    rules:
+      - alert: SiteHorsLigne
+        expr: upmon_site_en_ligne == 0
+        for: 2m
+        labels:
+          severity: critique
+        annotations:
+          summary: "{{ $labels.site }} est hors ligne"
+          description: "{{ $labels.site }} ne répond plus depuis 2 minutes."
+
+      - alert: SiteLent
+        expr: upmon_site_duree_secondes > 2
+        for: 5m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "{{ $labels.site }} répond lentement"
+          description: "{{ $labels.site }} met plus de 2 s à répondre depuis 5 minutes."
+
+      - alert: UpmonInjoignable
+        expr: up{job="upmon"} == 0
+        for: 2m
+        labels:
+          severity: critique
+        annotations:
+          summary: "upmon ne répond plus"
+          description: "Prometheus n'arrive plus à collecter les métriques d'upmon."

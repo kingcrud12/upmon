@@ -8,8 +8,8 @@ import (
 	"upmon/internal"
 )
 
-// fauxSite crée un site local qui répond toujours avec le code demandé.
-func fauxSite(t *testing.T, code int) string {
+// fakeSite crée un site local qui répond toujours avec le code demandé.
+func fakeSite(t *testing.T, code int) string {
 	t.Helper()
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(code)
@@ -18,8 +18,8 @@ func fauxSite(t *testing.T, code int) string {
 	return site.URL
 }
 
-func TestSiteEnLigne(t *testing.T) {
-	code, err := internal.Monitoring(fauxSite(t, 200))
+func TestSiteOnline(t *testing.T) {
+	code, err := internal.Monitoring(fakeSite(t, 200))
 	if err != nil {
 		t.Fatalf("aucune erreur attendue, reçu : %v", err)
 	}
@@ -28,15 +28,15 @@ func TestSiteEnLigne(t *testing.T) {
 	}
 }
 
-func TestSiteInjoignable(t *testing.T) {
+func TestSiteUnreachable(t *testing.T) {
 	_, err := internal.Monitoring("http://127.0.0.1:1")
 	if err == nil {
 		t.Error("une erreur était attendue pour un site injoignable")
 	}
 }
 
-func TestSiteErreur500(t *testing.T) {
-	_, err := internal.Monitoring(fauxSite(t, 500))
+func TestSiteServerError(t *testing.T) {
+	_, err := internal.Monitoring(fakeSite(t, 500))
 	if err == nil {
 		t.Error("une erreur était attendue pour un code 500")
 	}

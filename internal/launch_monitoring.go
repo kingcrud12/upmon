@@ -12,55 +12,55 @@ import (
 	"time"
 )
 
-type Etat struct {
-	EnLigne bool      `json:"en_ligne"`
-	Code    int       `json:"code"`
-	DureeMs int64     `json:"duree_ms"`
-	Erreur  string    `json:"erreur,omitempty"`
-	Verifie time.Time `json:"verifie"`
+type Status struct {
+	Online     bool      `json:"en_ligne"`
+	Code       int       `json:"code"`
+	DurationMs int64     `json:"duree_ms"`
+	Error      string    `json:"erreur,omitempty"`
+	CheckedAt  time.Time `json:"verifie"`
 }
 
 var (
-	mu    sync.Mutex
-	etats = map[string]Etat{}
+	mu       sync.Mutex
+	statuses = map[string]Status{}
 )
 
-func env(nom, defaut string) string {
-	if v := os.Getenv(nom); v != "" {
+func env(name, fallback string) string {
+	if v := os.Getenv(name); v != "" {
 		return v
 	}
-	return defaut
+	return fallback
 }
 
-func surveiller(url string, intervalle time.Duration) {
+func watch(url string, interval time.Duration) {
 	for {
-		debut := time.Now()
+		start := time.Now()
 		code, err := Monitoring(url)
-		etat := Etat{EnLigne: err == nil, Code: code, DureeMs: time.Since(debut).Milliseconds(), Verifie: debut}
+		status := Status{Online: err == nil, Code: code, DurationMs: time.Since(start).Milliseconds(), CheckedAt: start}
 		if err != nil {
-			etat.Erreur = err.Error()
+			status.Error = err.Error()
 			log.Printf("HORS LIGNE %s : %v", url, err)
 		} else {
-			log.Printf("en ligne %s : code %d en %d ms", url, code, etat.DureeMs)
+			log.Printf("en ligne %s : code %d en %d ms", url, code, status.DurationMs)
 		}
 
 		mu.Lock()
-		etats[url] = etat
+		statuses[url] = status
 		mu.Unlock()
 
-		time.Sleep(intervalle)
+		time.Sleep(interval)
 	}
 }
 
 func LaunchMonitoring() {
-	intervalle, err := time.ParseDuration(env("INTERVALLE", "1m"))
-	if err != nil || intervalle <= 0 {
+	interval, err := time.ParseDuration(env("INTERVALLE", "1m"))
+	if err != nil || interval <= 0 {
 		log.Fatal("INTERVALLE invalide, exemples : 30s, 1m, 1h")
 	}
 
 	for _, url := range strings.Split(env("SITES", ""), ",") {
 		if url = strings.TrimSpace(url); url != "" {
-			go surveiller(url, intervalle)
+			go watch(url, interval)
 		}
 	}
 
@@ -71,10 +71,11 @@ func LaunchMonitoring() {
 		mu.Lock()
 		defer mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(etats)
+		json.NewEncoder(w).Encode(statuses)
 	})
+	http.HandleFunc("/metrics", MetricsHandler)
 
-	adresse := net.JoinHostPort(env("HOST", "127.0.0.1"), env("PORT", "3010"))
-	log.Printf("upmon écoute sur %s", adresse)
-	log.Fatal(http.ListenAndServe(adresse, nil))
+	address := net.JoinHostPort(env("HOST", "127.0.0.1"), env("PORT", "3010"))
+	log.Printf("upmon écoute sur %s", address)
+	log.Fatal(http.ListenAndServe(address, nil))
 }

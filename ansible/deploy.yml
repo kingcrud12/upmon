@@ -2,7 +2,19 @@
   hosts: servers
   become: true
 
+  vars:
+    grafana_user: "{{ lookup('env', 'GRAFANA_USER') | default('admin', true) }}"
+    grafana_password: "{{ lookup('env', 'GRAFANA_PASSWORD') }}"
+
   tasks:
+    - name: Vérifier que le mot de passe Grafana est fourni
+      ansible.builtin.assert:
+        that:
+          - grafana_password | length > 0
+        fail_msg: >-
+          La variable d'environnement GRAFANA_PASSWORD doit être définie
+          (par exemple via le secret GitHub GRAFANA_PASSWORD).
+
     - name: Créer le dossier
       ansible.builtin.file:
         path: /opt/upmon
@@ -14,6 +26,25 @@
         src: files/docker-compose.yml
         dest: /opt/upmon
         mode: "0644"
+      register: copie_compose
+
+    - name: Copier la configuration d'observabilité
+      ansible.builtin.copy:
+        src: ../observability/
+        dest: /opt/upmon/observability/
+        mode: "0644"
+        directory_mode: "0755"
+      register: copie_observabilite
+
+    - name: Écrire le fichier d'environnement de Grafana
+      ansible.builtin.copy:
+        dest: /opt/upmon/.env
+        mode: "0600"
+        content: |
+          GRAFANA_USER={{ grafana_user }}
+          GRAFANA_PASSWORD={{ grafana_password }}
+      no_log: true
+      register: copie_env
 
     - name: Copier l'image
       ansible.builtin.copy:
@@ -27,17 +58,63 @@
         cmd: docker load -i /opt/upmon/upmon.tar.gz
       when: copie_image.changed
 
-    - name: Démarrer upmon
+    - name: Récupérer les images Prometheus et Grafana
+      ansible.builtin.command:
+        cmd: docker compose pull prometheus grafana
+        chdir: /opt/upmon
+      register: pull
+      changed_when: "'Pulled' in pull.stderr"
+
+    - name: Démarrer la pile
       ansible.builtin.command:
         cmd: docker compose up -d
         chdir: /opt/upmon
       register: compose
-      changed_when: "'Started' in compose.stderr"
+      changed_when: "'Started' in compose.stderr or 'Recreated' in compose.stderr"
 
-    - name: Vérifier que l'application répond
+    - name: Vérifier qu'upmon répond
       ansible.builtin.uri:
         url: http://127.0.0.1:3010/health
       register: sante
       until: sante.status == 200
       retries: 10
+      delay: 3
+
+    - name: Vérifier qu'upmon expose ses métriques
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3010/metrics
+        return_content: true
+      register: metriques
+      until: metriques.status == 200 and 'upmon_site_en_ligne' in metriques.content
+      retries: 10
+      delay: 3
+
+    - name: Vérifier que Prometheus est prêt
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/-/ready
+      register: prom
+      until: prom.status == 200
+      retries: 20
+      delay: 3
+
+    - name: Vérifier que Prometheus collecte bien upmon
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9090/api/v1/targets?state=active
+        return_content: true
+      register: cibles
+      until: >-
+        cibles.status == 200 and
+        (cibles.content | from_json).data.activeTargets
+        | selectattr('labels.job', 'equalto', 'upmon')
+        | selectattr('health', 'equalto', 'up')
+        | list | length > 0
+      retries: 20
+      delay: 3
+
+    - name: Vérifier que Grafana répond
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+      register: grafana
+      until: grafana.status == 200
+      retries: 20
       delay: 3
