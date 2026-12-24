@@ -15,7 +15,7 @@ func Monitoring(url string) (int, error) {
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode >= 600 {
+	if resp.StatusCode >= 500 {
 		return resp.StatusCode, fmt.Errorf("erreur du serveur : %d", resp.StatusCode)
 	}
 	return resp.StatusCode, nil

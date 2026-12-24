@@ -1,5 +1,12 @@
-upmon
-terraform/terraform.tfvars.terraform/
+# Programme compilé et secrets
+/upmon
+.env
+
+# Terraform
+.terraform/
 *.tfstate*
 *.tfvars
+
+# Ansible
+ansible/inventory.ini
 ansible/files/*.tar.gz
