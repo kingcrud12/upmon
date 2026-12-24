@@ -3,18 +3,20 @@ package internal
 import (
 	"fmt"
 	"net/http"
+	"time"
 )
 
+var client = &http.Client{Timeout: 10 * time.Second}
+
 func Monitoring(url string) (int, error) {
-	resp, err := http.Get(url)
-
+	resp, err := client.Get(url)
 	if err != nil {
-		return 0, fmt.Errorf("No host : %v", err)
+		return 0, fmt.Errorf("site injoignable : %w", err)
 	}
+	defer resp.Body.Close()
 
-	if resp.StatusCode == 500 {
-		return 0, fmt.Errorf("Server is down : %v", resp.StatusCode)
+	if resp.StatusCode >= 500 {
+		return resp.StatusCode, fmt.Errorf("erreur du serveur : %d", resp.StatusCode)
 	}
-
 	return resp.StatusCode, nil
 }
