@@ -16,3 +16,8 @@
         name: docker
         state: started
         enabled: true
+    
+    - name: Autoriser la clé de déploiement
+      ansible.posix.authorized_key:
+        user: ubuntu
+        key: "{{ lookup('file', '~/.ssh/upmon_deploy.pub') }}"

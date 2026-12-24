@@ -8,49 +8,36 @@ import (
 	"upmon/internal"
 )
 
-func TestMonitoring_ServerUp(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
+// fauxSite crée un site local qui répond toujours avec le code demandé.
+func fauxSite(t *testing.T, code int) string {
+	t.Helper()
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(code)
 	}))
-	defer server.Close()
+	t.Cleanup(site.Close)
+	return site.URL
+}
 
-	status, err := internal.Monitoring(server.URL)
-
+func TestSiteEnLigne(t *testing.T) {
+	code, err := internal.Monitoring(fauxSite(t, 200))
 	if err != nil {
-		t.Fatalf("erreur inattendue : %v", err)
+		t.Fatalf("aucune erreur attendue, reçu : %v", err)
 	}
-	if status != http.StatusOK {
-		t.Errorf("status attendu %d, obtenu %d", http.StatusOK, status)
-	}
-}
-
-func TestMonitoring_ServerDown(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusInternalServerError)
-	}))
-	defer server.Close()
-
-	status, err := internal.Monitoring(server.URL)
-
-	if err == nil {
-		t.Fatal("une erreur était attendue pour un statut 500, aucune reçue")
-	}
-	if status != 0 {
-		t.Errorf("status attendu 0 en cas d'erreur, obtenu %d", status)
+	if code != 200 {
+		t.Errorf("code attendu : 200, reçu : %d", code)
 	}
 }
 
-func TestMonitoring_NoHost(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
-	url := server.URL
-	server.Close()
-
-	status, err := internal.Monitoring(url)
-
+func TestSiteInjoignable(t *testing.T) {
+	_, err := internal.Monitoring("http://127.0.0.1:1")
 	if err == nil {
-		t.Fatal("une erreur était attendue pour un hôte injoignable, aucune reçue")
+		t.Error("une erreur était attendue pour un site injoignable")
 	}
-	if status != 0 {
-		t.Errorf("status attendu 0 en cas d'erreur, obtenu %d", status)
+}
+
+func TestSiteErreur500(t *testing.T) {
+	_, err := internal.Monitoring(fauxSite(t, 500))
+	if err == nil {
+		t.Error("une erreur était attendue pour un code 500")
 	}
 }

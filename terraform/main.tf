@@ -34,7 +34,7 @@ resource "aws_security_group" "upmon" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["${var.mon_ip}/32"]
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
