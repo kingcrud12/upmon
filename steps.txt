@@ -1,0 +1,20 @@
+Gestion du déploiement et du monitoring de l'app upmon : 
+
+Etapes 
+
+1. Ajouter une pipeline de tests : .Github/workflows -> pipeline.yml
+
+2. Conteneurisé l'app : 
+
+- mettre en place une image docker 
+
+- mettre en place un conteneur tournant avec l'image 
+
+- ranger les secrets dans un coffre aws : aws ssm put-parameter --name /monitoring/dev/SITES --type String \                 
+  --value "https://example.com"
+
+aws ssm put-parameter --name /monitoring/dev/INTERVALLE --type String --value "30s"  
+
+Puis lancer la création du conteneur et de l'image: docker compose up --build
+
+3. Mettre en place un cluster kubernetes et 2 réplicas pour l'app 

@@ -1,0 +1,12 @@
+services:
+  upmon:
+    build: .
+    image: upmon-app
+    container_name: upmon
+    ports:
+     - "8087-8087"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8087"
+      SITES: ${SITES:?manquant}
+      INTERVALLE: ${INTERVALLE:?manquant}
