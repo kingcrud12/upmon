@@ -1,10 +1,11 @@
 services:
   upmon:
     build: .
-    image: upmon-app
+    image: upmon-app:1
     container_name: upmon
     ports:
-     - "8087-8087"
+     - "127.0.0.1:8088:8087"
+    restart: unless-stopped
     environment:
       HOST: "0.0.0.0"
       PORT: "8087"

@@ -2,19 +2,49 @@ Gestion du déploiement et du monitoring de l'app upmon :
 
 Etapes 
 
-1. Ajouter une pipeline de tests : .Github/workflows -> pipeline.yml
+1. Ajouter une pipeline de tests : .github/workflows -> pipeline.yml (fait)
 
 2. Conteneurisé l'app : 
 
 - mettre en place une image docker 
 
-- mettre en place un conteneur tournant avec l'image 
-
 - ranger les secrets dans un coffre aws : aws ssm put-parameter --name /monitoring/dev/SITES --type String \                 
   --value "https://example.com"
 
-aws ssm put-parameter --name /monitoring/dev/INTERVALLE --type String --value "30s"  
+aws ssm put-parameter --name /monitoring/dev/INTERVALLE --type String --value "30s"
 
-Puis lancer la création du conteneur et de l'image: docker compose up --build
+- mettre en place un conteneur tournant avec l'image 
+  
 
-3. Mettre en place un cluster kubernetes et 2 réplicas pour l'app 
+Puis lancer la création du conteneur et de l'image: docker compose up --build (fait)
+
+3. Mettre en place un cluster kubernetes et 2 réplicas pour l'app : 
+
+- mise en place du cluster kubernetes :  k8s/ -> kind.yml / ensuite : kind create cluster --name upmon --config k8s/kind.yml
+
+- charger l'image docker dans le cluster : kind load docker-image upmon-app --name upmon
+
+- Vérfier que le cluster est bien créée : kind get clusters
+
+- Vérifier que le nodes existent bien : kubectl 
+
+- vérifier que l'image est bien chargée : docker exec upmon-control-plane crictl images | grep upmon
+
+- Mettre en place un manifeste kubernetes : k8s/ -> app.yml : Décrit l'état souhaité de l'application : quelle image, combien de copies,
+  quels réglages, quel port. Kubernetes maintient cet état en permanence.
+
+- Mettre en place la configMap via un scrip bash : il permet de garder les reglages de l'application en dehors de l'image
+
+
+
+
+Le parcours, avec Kubernetes comme arrivée
+Mission	Outil	Réussi quand…
+1. L'application	Go, Git	/health répond, un test passe
+2. L'image	Docker	elle tourne en conteneur, sans root
+3. La CI	GitHub Actions	un push teste et publie l'image, un test rouge bloque tout
+4. Kubernetes en local	kind, sur le Mac	on supprime un pod, /health répond toujours
+5. Le serveur	Terraform, AWS	destroy puis apply le recréent
+6. Le cluster	Ansible, k3s	kubectl get nodes répond Ready
+7. La CD	GitHub Actions	un push met à jour le cluster, et on sait revenir en arrière
+8. La surveillance	Prometheus, Grafana	une panne volontaire déclenche l'alerte

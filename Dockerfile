@@ -2,15 +2,15 @@ FROM golang:1.27 AS build
 
 WORKDIR /app
 
-COPY cmd ./cmd
-
-COPY internal ./internal
-
 COPY go.mod ./
 
 COPY go.sum ./
 
 RUN go mod download
+
+COPY cmd ./cmd
+
+COPY internal ./internal
 
 RUN CGO_ENABLED=0 go build -o /upmon ./cmd
 
