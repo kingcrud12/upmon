@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upmon
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: upmon
+
+  template:
+    metadata:
+      labels:
+        app: upmon
+    spec:
+      containers:
+        - name: upmon
+          image: upmon-app:1
+          ports:
+            - containerPort: 8087
+          envFrom:
+            - configMapRef:
+                name: upmon
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8087
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: upmon
+
+spec:
+  type: NodePort
+  selector:
+    app: upmon
+  ports:
+    - port: 8087
+      targetPort: 8087
+      nodePort: 30087
